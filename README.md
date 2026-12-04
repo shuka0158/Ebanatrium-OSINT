@@ -14,7 +14,7 @@ Hey guys, I really wanna make this OSINT powerful and max it out, so if anyone h
 - 🌐 **Username Finder** - Verify accounts across 100+ platforms
 - 📧 **Email & Domain** - theHarvester integration
 - 🕷️ **Web Crawler** - Photon web scraping
-- 🧪 **Periodic Table Branding** - Na (Sodium) element styling
+
 
 ## Screenshots
 
