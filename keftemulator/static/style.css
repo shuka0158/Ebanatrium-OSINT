@@ -509,3 +509,33 @@ input[type=range]{padding:0;accent-color:var(--accent);height:38px;border:0;back
   margin:0 2px;
   vertical-align:middle;
 }
+
+/* image metadata page */
+.im-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:12px}
+.im-card h4{margin:0 0 8px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.im-card.wide{grid-column:1/-1}
+.im-kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;font-size:13px}
+.im-kv dt{color:var(--muted)}
+.im-kv dd{margin:0;word-break:break-all;font-family:var(--mono);font-size:12px}
+.im-kv dd.copy{cursor:copy}
+.im-kv dd.copy:hover{color:var(--accent)}
+.im-find{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.im-find:last-child{border:0}
+.im-lvl{flex:none;font:600 10px var(--mono);text-transform:uppercase;border-radius:3px;padding:2px 6px;height:max-content;margin-top:2px}
+.im-lvl.high{background:#5a1f1f;color:#ff8f8f}.im-lvl.med{background:#5a4210;color:#ffc65c}
+.im-lvl.low{background:#1f3a5a;color:#8fc4ff}.im-lvl.info{background:#2a2a2a;color:#bbb}
+.im-find small{display:block;color:var(--muted);word-break:break-word}
+#imMap{height:260px;border-radius:6px;margin-top:10px;border:1px solid var(--line)}
+.im-img{max-width:100%;max-height:300px;border-radius:6px;border:1px solid var(--line);display:block}
+.im-prev{display:flex;gap:12px;flex-wrap:wrap}
+.im-prev figure{margin:0}.im-prev figcaption{font-size:11px;color:var(--muted);margin-top:4px}
+.im-grp{border:1px solid var(--line);border-radius:6px;margin-top:8px;background:var(--panel)}
+.im-grp>summary{cursor:pointer;padding:8px 12px;font:500 12px var(--mono)}
+.im-grp>summary span{color:var(--muted);margin-left:8px}
+.im-grp table{width:100%;border-collapse:collapse;font-size:12px}
+.im-grp td{padding:4px 12px;border-top:1px solid var(--line);vertical-align:top;word-break:break-word}
+.im-grp td:first-child{white-space:nowrap;color:var(--muted);width:1%;font-family:var(--mono)}
+.im-grp td:last-child{font-family:var(--mono)}
+.im-grp tr.hit td{background:rgba(255,255,255,.08)}
+#imFilter{width:100%;margin:6px 0 4px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.drop.busy{opacity:.6;pointer-events:none}

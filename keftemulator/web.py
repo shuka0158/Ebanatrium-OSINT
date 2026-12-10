@@ -36,6 +36,20 @@ def uploads(name):
     return send_from_directory(UPLOADS, name)
 
 
+# ------------------------------------------------------------------ image metadata
+@app.post("/api/imgmeta")
+def api_imgmeta():
+    """Upload one image, get back every piece of metadata we can extract (see imgmeta.py)."""
+    from . import imgmeta
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(error="no file uploaded"), 400
+    try:
+        return jsonify(imgmeta.analyze(f, f.filename))
+    except Exception as e:
+        return jsonify(error=f"analysis failed: {e}"), 500
+
+
 # ------------------------------------------------------------------ contact tree images
 @app.get("/api/contact-tree/image/<path:filename>")
 def contact_tree_image(filename):

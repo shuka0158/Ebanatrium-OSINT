@@ -19,6 +19,7 @@
     <button class="nav" data-page="cases">Cases</button>
     <button class="nav" data-page="monitors">Monitors <span id="monBadge" class="badge hidden"></span></button>
     <button class="nav" data-page="modules">Modules</button>
+    <button class="nav" data-page="imgmeta">Image Meta</button>
     <button class="nav" data-page="tools">Tools</button>
     <button class="nav" data-page="settings">Settings</button>
     <button class="nav" id="helpBtn" title="Open user guide" style="font-weight: bold; font-size: 16px;">?</button>
@@ -204,6 +205,24 @@
   <div class="pagewrap"><h2>Modules</h2><div id="modCards" class="cards"></div></div>
 </main>
 
+<!-- ===================================================== IMAGE METADATA -->
+<main id="page-imgmeta" class="page">
+  <div class="pagewrap">
+    <div class="pagehead"><h2>Image metadata extractor</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn hidden" id="imDownload">Download JSON</button>
+        <button class="primary" id="imUploadBtn">Upload image</button>
+      </div>
+    </div>
+    <input type="file" id="imFile" accept="image/*,.heic,.heif,.cr2,.cr3,.nef,.arw,.dng,.orf,.rw2,.raf,.tif,.tiff,.webp,.avif,.jxl" class="hidden">
+    <p class="muted">Pulls every tag it can find with ExifTool (the engine behind exif.tools): EXIF, GPS, XMP, IPTC, ICC, MakerNotes, C2PA, embedded
+      thumbnails, plus hashes, perceptual hashes, appended-data and steganography checks and Error Level Analysis.
+      Analysis runs on this server; the file is deleted right after.</p>
+    <div class="drop" id="imDrop">Drop an image here or click <b>Upload image</b><span id="imBusy" class="hidden"> &mdash; analysing&hellip;</span></div>
+    <div id="imResult" class="hidden"></div>
+  </div>
+</main>
+
 <!-- ===================================================== TOOLS -->
 <main id="page-tools" class="page">
   <div class="pagewrap">
@@ -254,5 +273,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/imgmeta.js"></script>
 </body>
 </html>
