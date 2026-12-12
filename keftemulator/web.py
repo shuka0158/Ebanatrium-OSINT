@@ -19,6 +19,8 @@ from .util import (load_config, save_config, detect_type, TARGET_TYPES, UPLOADS,
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
 auth.init(app)
+from . import labroutes  # noqa: E402  (image-tool extras, Lab tools, search)
+app.register_blueprint(labroutes.bp)
 MODULES = load()
 # scans left "running" by a previous process can never finish
 db.x("UPDATE scans SET status='interrupted' WHERE status='running'")
@@ -34,20 +36,6 @@ def index():
 @app.route("/uploads/<path:name>")
 def uploads(name):
     return send_from_directory(UPLOADS, name)
-
-
-# ------------------------------------------------------------------ image metadata
-@app.post("/api/imgmeta")
-def api_imgmeta():
-    """Upload one image, get back every piece of metadata we can extract (see imgmeta.py)."""
-    from . import imgmeta
-    f = request.files.get("file")
-    if not f or not f.filename:
-        return jsonify(error="no file uploaded"), 400
-    try:
-        return jsonify(imgmeta.analyze(f, f.filename))
-    except Exception as e:
-        return jsonify(error=f"analysis failed: {e}"), 500
 
 
 # ------------------------------------------------------------------ contact tree images
@@ -292,12 +280,17 @@ def api_case(cid):
 
 @app.get("/api/cases/<int:cid>/export")
 def api_case_export(cid):
-    c = db.q("SELECT * FROM cases WHERE id=?", (cid,), one=True)
-    scans, nodes, edges = service.case_graph(cid)
-    s = {"id": f"case {cid}", "target": c["name"] + " — " + ", ".join(x["target"] for x in scans),
-         "ttype": "case", "created": c["created"], "notes": c["notes"]}
-    return Response(_html_report(s, nodes, edges), mimetype="text/html",
-                    headers={"Content-Disposition": f"attachment; filename=keftemulator_case{cid}.html"})
+    from . import report
+    if not db.q("SELECT 1 FROM cases WHERE id=?", (cid,), one=True):
+        abort(404)
+    try:
+        if request.args.get("fmt") == "pdf":
+            return Response(report.case_pdf(cid), mimetype="application/pdf",
+                            headers={"Content-Disposition": f"attachment; filename=ebanatrium_case{cid}.pdf"})
+        return Response(report.case_html(cid), mimetype="text/html",
+                        headers={"Content-Disposition": f"attachment; filename=ebanatrium_case{cid}.html"})
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 500
 
 
 # ------------------------------------------------------------------ monitors

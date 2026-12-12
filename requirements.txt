@@ -4,3 +4,6 @@ dnspython>=2.6
 phonenumbers>=8.13
 pillow>=10.0
 waitress>=3.0
+numpy>=1.26
+defusedxml>=0.7
+beautifulsoup4>=4.12

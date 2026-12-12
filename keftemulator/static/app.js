@@ -160,7 +160,8 @@ function openScan(id, caseId) {
   if (scanViewEl) scanViewEl.classList.remove("hidden");
   if (detailEl) detailEl.classList.add("hidden");
   ["Json","Csv","Html"].forEach(f => $("#ex" + f).href = `/api/scans/${id}/export?fmt=${f.toLowerCase()}`);
-  if (caseId) $("#exHtml").href = `/api/cases/${caseId}/export`;
+  if (caseId) { $("#exHtml").href = `/api/cases/${caseId}/export`; $("#exPdf").href = `/api/cases/${caseId}/export?fmt=pdf`; }
+  $("#exPdf").classList.toggle("hidden", !caseId);
   ["#exJson","#exCsv","#caseBtn","#monBtn"].forEach(sel => $(sel).classList.toggle("hidden", !!caseId));
   if (S.cy) S.cy.elements().remove();
   if (S.markers) S.markers.clearLayers();

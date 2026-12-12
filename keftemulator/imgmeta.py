@@ -225,8 +225,11 @@ def _forensics(data, fmt):
     out = {"entropy": _entropy(data), "trailing_data": None, "embedded": []}
     end = None
     if fmt == "JPEG":
-        i = data.rfind(b"\xff\xd9")
-        end = i + 2 if i != -1 else None
+        from .imgextra import jpeg_end
+        end = jpeg_end(data)
+        if end is None:
+            i = data.rfind(b"\xff\xd9")
+            end = i + 2 if i != -1 else None
     elif fmt == "PNG":
         i = data.rfind(b"IEND")
         end = i + 8 if i != -1 else None
@@ -275,7 +278,7 @@ def _summary(tags, num):
     s = {
         "camera_make": pick("Make"), "camera_model": pick("Model", "CameraModelName"),
         "lens": pick("LensModel", "LensID", "Lens"), "software": pick("Software", "CreatorTool"),
-        "taken": pick("DateTimeOriginal", "CreateDate", "DateCreated"), "modified": pick("ModifyDate", "MetadataDate"),
+        "taken": pick("DateTimeOriginal", "CreateDate", "DateCreated"), "taken_offset": pick("OffsetTimeOriginal", "OffsetTime", "OffsetTimeDigitized"), "modified": pick("ModifyDate", "MetadataDate"),
         "owner": pick("OwnerName", "CameraOwnerName"), "artist": pick("Artist", "Creator", "Author", "By-line"),
         "copyright": pick("Copyright", "Rights", "CopyrightNotice"), "title": pick("Title", "ObjectName", "ImageDescription", "Description", "Caption-Abstract"),
         "keywords": pick("Keywords", "Subject"), "serial": pick("SerialNumber", "BodySerialNumber", "InternalSerialNumber", "CameraSerialNumber"),
@@ -356,7 +359,7 @@ def _findings(summary, tags, gps, pil, forensics, previews, fmt):
 
 
 # ----------------------------------------------------------------- entry point
-def analyze(storage, filename):
+def analyze(storage, filename, ocr=False, remember=True):
     """storage: werkzeug FileStorage. Returns a JSON-serialisable dict."""
     tmpdir = tempfile.mkdtemp(prefix="imgmeta_")
     try:
@@ -366,6 +369,12 @@ def analyze(storage, filename):
         data = Path(path).read_bytes()
         if not data:
             raise ValueError("empty file")
+
+        from . import docmeta, imgextra
+        if docmeta.detect(data, path):                       # PDF / Office / OpenDocument / RTF
+            doc = docmeta.analyze(None, filename, path=path)
+            doc["token"] = imgextra.cache_result(doc)
+            return doc
 
         pil, fmt = _pillow(path)
         res = _exiftool(path)
@@ -382,7 +391,8 @@ def analyze(storage, filename):
         forensics = _forensics(data, fmt)
         summary = _summary(tags, num)
         gps = _gps(num)
-        return {
+        result = {
+            "kind": "image",
             "file": {"name": os.path.basename(filename or "upload"), "size": len(data), "hashes": _hashes(data),
                      "type": ftype.strip(), "mime": summary.get("mime"), "engine": f"exiftool {_run([exe, '-ver'])[1].strip()}" if exe else "Pillow only"},
             "summary": summary,
@@ -396,5 +406,16 @@ def analyze(storage, filename):
             "ela": _ela(path, fmt),
             "notes": notes,
         }
+        result["sun"] = imgextra.sun_info(summary, num, gps)
+        if result["sun"] and result["sun"].get("note"):
+            result["findings"].append({"level": "med", "title": "Sun below horizon at stated time/place", "detail": result["sun"]["note"]})
+        result["ocr"] = imgextra.ocr(path) if ocr else None
+        result["thumb"] = imgextra.thumb_uri(path, 220)
+        result["dupes"] = imgextra.match_and_remember(result, path, remember)
+        if result["dupes"]:
+            top = result["dupes"][0]
+            result["findings"].append({"level": "low", "title": f"Seen before: {top['kind']}", "detail": f"matches '{top['name']}' (distance {top['distance']})"})
+        result["token"] = imgextra.cache_result(result)
+        return result
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)

@@ -20,6 +20,8 @@
     <button class="nav" data-page="monitors">Monitors <span id="monBadge" class="badge hidden"></span></button>
     <button class="nav" data-page="modules">Modules</button>
     <button class="nav" data-page="imgmeta">Image Meta</button>
+    <button class="nav" data-page="lab">Lab</button>
+    <button class="nav" data-page="search">Search</button>
     <button class="nav" data-page="tools">Tools</button>
     <button class="nav" data-page="settings">Settings</button>
     <button class="nav" id="helpBtn" title="Open user guide" style="font-weight: bold; font-size: 16px;">?</button>
@@ -94,7 +96,7 @@
           <button id="stopBtn" class="danger">Stop</button>
           <button id="caseBtn" title="Group this scan with others about the same subject">Add to case</button>
           <button id="monBtn" title="Re-run on a schedule and alert on new findings">Monitor</button>
-          <a id="exJson" class="btn">JSON</a><a id="exCsv" class="btn">CSV</a><a id="exHtml" class="btn">Report</a>
+          <a id="exJson" class="btn">JSON</a><a id="exCsv" class="btn">CSV</a><a id="exHtml" class="btn">Report</a><a id="exPdf" class="btn hidden">PDF</a>
         </div>
       </div>
       <div id="caseScans" class="stats hidden"></div>
@@ -208,18 +210,113 @@
 <!-- ===================================================== IMAGE METADATA -->
 <main id="page-imgmeta" class="page">
   <div class="pagewrap">
-    <div class="pagehead"><h2>Image metadata extractor</h2>
-      <div style="display:flex;gap:8px">
+    <div class="pagehead"><h2>Image &amp; document metadata</h2>
+      <div class="im-actions">
+        <button class="btn" id="imHistoryBtn" title="Images remembered for duplicate matching">History</button>
+        <button class="btn" id="imStripBtn" title="Make clean copies with all metadata removed">Strip metadata…</button>
         <button class="btn hidden" id="imDownload">Download JSON</button>
         <button class="primary" id="imUploadBtn">Upload image</button>
       </div>
     </div>
-    <input type="file" id="imFile" accept="image/*,.heic,.heif,.cr2,.cr3,.nef,.arw,.dng,.orf,.rw2,.raf,.tif,.tiff,.webp,.avif,.jxl" class="hidden">
+    <input type="file" id="imFile" multiple accept="image/*,application/pdf,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.doc,.xls,.ppt,.heic,.heif,.cr2,.cr3,.nef,.arw,.dng,.orf,.rw2,.raf,.tif,.tiff,.webp,.avif,.jxl" class="hidden">
+    <input type="file" id="imStripFile" multiple accept="image/*,.heic,.heif,.tif,.tiff,.webp" class="hidden">
     <p class="muted">Pulls every tag it can find with ExifTool (the engine behind exif.tools): EXIF, GPS, XMP, IPTC, ICC, MakerNotes, C2PA, embedded
-      thumbnails, plus hashes, perceptual hashes, appended-data and steganography checks and Error Level Analysis.
-      Analysis runs on this server; the file is deleted right after.</p>
-    <div class="drop" id="imDrop">Drop an image here or click <b>Upload image</b><span id="imBusy" class="hidden"> &mdash; analysing&hellip;</span></div>
+      thumbnails, plus hashes, perceptual hashes, appended-data and steganography checks, Error Level Analysis, OCR, sun-angle check and duplicate matching.
+      PDFs and Office files are analysed too. Select <b>several files</b> to get a comparison table. Analysis runs on this server; uploads are deleted right after.</p>
+    <div class="im-opts">
+      <label><input type="checkbox" id="imOcr" checked> Read text in the image (OCR, slower)</label>
+      <label><input type="checkbox" id="imRemember" checked> Remember images for duplicate matching <small class="muted">(keeps hashes + a 96&nbsp;px thumbnail on this server; erase under History)</small></label>
+    </div>
+    <div class="drop" id="imDrop">Drop images, PDFs or Office files here, or click <b>Upload image</b><span id="imBusy" class="hidden"></span></div>
+    <div id="imStripOut" class="hidden"></div>
     <div id="imResult" class="hidden"></div>
+  </div>
+</main>
+
+<!-- ===================================================== LAB -->
+<main id="page-lab" class="page">
+  <div class="pagewrap">
+    <div class="pagehead"><h2>Lab</h2></div>
+    <div class="labtabs">
+      <button class="labtab active" data-lab="doc">Documents</button>
+      <button class="labtab" data-lab="link">Link analyzer</button>
+      <button class="labtab" data-lab="domain">Domain &amp; infra</button>
+      <button class="labtab" data-lab="pivot">Username / email</button>
+      <button class="labtab" data-lab="timeline">Timeline</button>
+      <button class="labtab" data-lab="sun">Sun &amp; shadow</button>
+    </div>
+
+    <section class="labpane active" id="lab-doc">
+      <p class="muted">PDF, Word, Excel, PowerPoint, OpenDocument, RTF. Shows authors, software, tracked-change and comment authors, hidden sheets, macros,
+        leaked file paths and usernames, GPS in embedded pictures, and for PDFs <b>earlier saved revisions</b> (text that was deleted or "redacted" by a later save can still be in the file).</p>
+      <div class="labrow"><button class="primary" id="docBtn">Upload document</button><input type="file" id="docFile" class="hidden" accept=".pdf,.docx,.xlsx,.pptx,.docm,.xlsm,.odt,.ods,.odp,.rtf,.doc,.xls,.ppt"></div>
+      <div class="drop" id="docDrop">Drop a document here</div>
+      <div class="labout" id="docOut"></div>
+    </section>
+
+    <section class="labpane" id="lab-link">
+      <p class="muted">Unshortens a link, walks every redirect, strips tracking parameters, decodes hidden URLs and inspects the landing page, certificate and domain age.
+        Pages are fetched like a plain HTTP client: no JavaScript is run. Private / local addresses are refused.</p>
+      <form class="labrow" id="linkForm"><input id="linkUrl" placeholder="https://bit.ly/…  or any URL" autocomplete="off" spellcheck="false"><button class="primary">Analyze</button></form>
+      <div class="labout" id="linkOut"></div>
+    </section>
+
+    <section class="labpane" id="lab-domain">
+      <p class="muted">DNS, mail security (SPF/DMARC/DKIM), registration (RDAP), subdomains from certificate-transparency logs, IP / ASN / known open ports (Shodan InternetDB),
+        HTTP headers, technologies and TLS certificate. Passive lookups only: nothing is port-scanned.</p>
+      <form class="labrow" id="domainForm"><input id="domainTarget" placeholder="example.com  or  93.184.216.34" autocomplete="off" spellcheck="false"><button class="primary">Profile</button></form>
+      <div class="labout" id="domainOut"></div>
+    </section>
+
+    <section class="labpane" id="lab-pivot">
+      <p class="muted">Checks a username on ~40 sites. Each site is probed with a random control username too, so sites that answer "found" for everything are flagged unreliable instead of giving false hits.
+        Email mode checks the domain, Gravatar and GitHub and suggests usernames to pivot on. Use on public information, lawfully.</p>
+      <form class="labrow" id="userForm"><input id="userName" placeholder="username" autocomplete="off" spellcheck="false"><button class="primary">Check username</button>
+        <label class="inl"><input type="checkbox" id="userShots" checked> profile screenshots</label></form>
+      <form class="labrow" id="emailForm"><input id="emailAddr" placeholder="name@example.com" autocomplete="off" spellcheck="false"><button class="primary">Check email</button></form>
+      <div class="labout" id="pivotOut"></div>
+    </section>
+
+    <section class="labpane" id="lab-timeline">
+      <p class="muted">Every dated fact in a case on one timeline: scan runs, capture times of photos, document dates, domain registrations, breach dates. Add your own events.</p>
+      <div class="labrow"><select id="tlCase"></select><button class="btn" id="tlLoad">Load</button><button class="btn" id="tlCsv">Export CSV</button>
+        <input id="tlFilter" placeholder="filter…" style="max-width:220px"></div>
+      <div class="labrow" id="tlAdd"><input type="text" id="tlWhen" placeholder="2024-05-01 14:30" style="max-width:190px"><input type="text" id="tlTitle" placeholder="what happened">
+        <input type="text" id="tlDetail" placeholder="details / source (optional)"><button class="btn" id="tlAddBtn">Add event</button></div>
+      <div class="labout" id="tlOut"></div>
+    </section>
+
+    <section class="labpane" id="lab-sun">
+      <p class="muted">Shadow geolocation. A shadow and a timestamp pin the sun's elevation, which puts the camera on a circle around the sub-solar point. If you also know the shadow's compass bearing, it narrows to one spot.</p>
+      <div class="im-grid">
+        <div class="card im-card"><h4>Where on Earth? (from a shadow)</h4>
+          <div class="fields">
+            <label>Date &amp; time (as shown on the photo)<input id="sunT" placeholder="2024-05-01 14:30:00"></label>
+            <label>UTC offset of that time (hours, e.g. 4 or -5)<input id="sunO" value="0"></label>
+            <label>Object height<input id="sunH" placeholder="e.g. 1.8"></label>
+            <label>Its shadow length (same unit)<input id="sunS" placeholder="e.g. 2.4"></label>
+            <label>…or sun elevation in degrees<input id="sunE" placeholder="optional"></label>
+            <label>Shadow compass bearing (0=N, 90=E; optional)<input id="sunB" placeholder="optional"></label>
+          </div>
+          <div class="labrow"><button class="primary" id="sunGo">Draw circle</button><button class="btn" id="sunLast">Use last analysed image</button></div>
+          <div id="sunRes" class="muted"></div></div>
+        <div class="card im-card"><h4>Sun at a known place &amp; time</h4>
+          <div class="fields"><label>Latitude<input id="sp-lat"></label><label>Longitude<input id="sp-lon"></label>
+            <label>Date &amp; time<input id="sp-t" placeholder="2024-05-01 14:30:00"></label><label>UTC offset (hours)<input id="sp-o" value="0"></label></div>
+          <div class="labrow"><button class="primary" id="spGo">Compute</button></div><div id="spRes"></div></div>
+      </div>
+      <div id="sunMap" class="sunmap"></div>
+    </section>
+  </div>
+</main>
+
+<!-- ===================================================== SEARCH -->
+<main id="page-search" class="page">
+  <div class="pagewrap">
+    <div class="pagehead"><h2>Search everything</h2></div>
+    <p class="muted">Looks through every entity, scan, case, note, timeline event and analysed image.</p>
+    <form class="labrow" id="searchForm"><input id="searchQ" placeholder="name, email, username, serial number, hash, domain…" autocomplete="off" spellcheck="false"><button class="primary">Search</button></form>
+    <div id="searchOut"></div>
   </div>
 </main>
 
@@ -274,5 +371,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/imgmeta.js"></script>
+<script src="/static/lab.js"></script>
 </body>
 </html>

@@ -16,6 +16,21 @@ Hey guys, I really wanna make this OSINT powerful and max it out, so if anyone h
 - 🕷️ **Web Crawler** - Photon web scraping
 
 
+## Image, document & Lab tools
+
+**Image Meta** (nav tab): upload one or many images, PDFs or Office files.
+- Full ExifTool dump (EXIF/GPS/XMP/IPTC/ICC/MakerNotes/C2PA), embedded thumbnails, hashes + perceptual hashes, appended-data and signature checks, Error Level Analysis
+- OCR (English/Russian/Georgian), sun-angle check against the capture time, near-duplicate matching against previously analysed images
+- Several files at once give a comparison table (shared serials, same place, look-alike pictures) and an experimental PRNU camera-fingerprint match
+- Reverse image search (Google Lens upload; Yandex/Bing/TinEye via clipboard paste), **Strip metadata** (clean copies, pixels untouched), **Save to case** (location, device, people, emails, dates become entities)
+- Duplicate matching keeps hashes and a 96 px thumbnail per analysed image on the server; erase it under *History*
+
+**Lab** (nav tab): Documents (PDF/Office: authors, tracked changes, macros, leaked paths, recoverable earlier PDF revisions), Link analyzer, Domain & infra, Username / email pivot (with control probes and profile screenshots), Case timeline, Sun & shadow geolocation.
+
+**Search** (nav tab): one box across entities, scans, cases, notes, timeline events and remembered images. Cases export to **HTML or PDF** (scan view, *PDF* button).
+
+Extra system packages: `tesseract-ocr` (+ `tesseract-ocr-eng/rus/kat`) for OCR, `chromium` for profile screenshots and PDF export, `poppler-utils` for PDF text.
+
 ## Screenshots
 
 ![Ebanatrium Interface 1](screenshots/screenshot1.png)
