@@ -268,66 +268,59 @@ function renderResults() {
 
   renderEmbeds();
 
-  // Auto-trigger AI analysis if results exist
-  if (S.nodes.size > 0) triggerAIAnalysis();
+  loadAI();
 }
 
-async function triggerAIAnalysis() {
-  if (!S.scan || S.scan.status === "running") return;
-  if (S._aiTriggered) return;
-  S._aiTriggered = true;
+/* ===== AI analysis: only on an explicit click; the findings go to Anthropic through the local Claude login ===== */
+const AI = { busy: false, loadedFor: null };
 
-  const target = S.scan.target;
-  const analysisEl = $("#ai-analysis-results");
-  if (!analysisEl) return;
+function aiRender(report, note) {
+  const out = $("#ai-analysis-results");
+  if (!out) return;
+  if (!report) { out.innerHTML = `<p class="ai-hint">${esc(note || "No analysis yet for this scan.")}</p>`; return; }
+  const when = new Date(report.created * 1000).toLocaleString();
+  out.innerHTML = `<div class="ai-meta">${esc(when)} · ${esc(report.findings_used)} findings analysed${report.truncated ? " (trimmed to fit)" : ""}</div>` +
+                  `<div class="ai-text">${esc(report.text)}</div>`;
+}
 
+function setAIButtons(disabled) {
+  for (const id of ["aiRun", "aiCaseBtn"]) { const el = $("#" + id); if (el) el.disabled = disabled; }
+}
+
+async function loadAI() {
+  if (!S.scan || AI.loadedFor === S.scan.id) return;
+  AI.loadedFor = S.scan.id;
+  const caseBtn = $("#aiCaseBtn");
+  if (caseBtn) caseBtn.hidden = !S.scan.case_id;
   try {
-    analysisEl.innerHTML = '<div style="padding:20px; text-align:center; color:#999;">🧠 Claude analyzing findings...</div>';
-
-    const bridgeUrl = `http://${window.location.hostname}:7778/analyze`;
-    const ctrl = new AbortController();
-    const timeoutId = setTimeout(() => ctrl.abort(), 120000);
-
-    const resp = await fetch(bridgeUrl, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({target, type: "deep_analysis"}),
-      signal: ctrl.signal
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!resp.ok) throw new Error("Bridge error: " + resp.status);
-    const data = await resp.json();
-
-    if (data.success && data.analysis) {
-      analysisEl.innerHTML = `<div class="analysis-results">${esc(data.analysis)}</div>`;
-    } else if (data.status === "analysis_requested") {
-      analysisEl.innerHTML = '<div style="padding:20px; color:#999;">⏳ Waiting for Claude analysis from terminal...<br/><small>Bridge is waiting for your response here in the chat.</small></div>';
-    } else {
-      analysisEl.innerHTML = '<div style="padding:20px; color:#999;">⏳ Bridge connecting...</div>';
+    const r = await (await fetch(`/api/scans/${S.scan.id}/ai`)).json();
+    if (!r.available) {
+      setAIButtons(true);
+      aiRender(null, "The Claude command-line tool was not found on this machine, so AI analysis is unavailable.");
+      return;
     }
-  } catch (err) {
-    analysisEl.innerHTML = `<div style="padding:20px; color:#ff6b6b;">⚠️ Bridge error: ${err.message}</div>`;
-  }
+    setAIButtons(false);
+    aiRender(r.report);
+  } catch { aiRender(null, "Could not load the saved analysis."); }
 }
 
-// Submit analysis from textarea
-function submitAnalysis() {
-  const input = $("#ai-analysis-input");
-  const analysis = input.value.trim();
-
-  if (!analysis) {
-    alert("Paste analysis first");
-    return;
-  }
-
-  const resultsDiv = $("#ai-analysis-results");
-  resultsDiv.innerHTML = `<div class="analysis-results" style="white-space: pre-wrap; word-break: break-word;">${esc(analysis)}</div>`;
-
-  // Clear input
-  input.value = "";
-  alert("✅ Analysis submitted and displayed!");
+async function runAI(scope) {
+  if (AI.busy || !S.scan) return;
+  if (S.scan.status === "running") { alert("Wait until the scan has finished."); return; }
+  if (!confirm("Send these findings to Claude (Anthropic) for analysis?\n\nThey will leave this machine.")) return;
+  const url = scope === "case" ? `/api/cases/${S.scan.case_id}/ai` : `/api/scans/${S.scan.id}/ai`;
+  AI.busy = true; setAIButtons(true);
+  const out = $("#ai-analysis-results");
+  out.innerHTML = '<p class="ai-hint">Claude is analysing the findings. This can take a few minutes.</p>';
+  try {
+    const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ focus: $("#aiFocus").value.trim() }) });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
+    aiRender(data);
+  } catch (err) {
+    out.innerHTML = `<p class="ai-err">${esc(err.message)}</p>`;
+  } finally { AI.busy = false; setAIButtons(false); }
 }
 
 $("#filter").oninput = renderResults;
@@ -702,29 +695,6 @@ document.addEventListener("keydown", (e) => {
 });
 
 initForm().then(() => { refreshCaseLists(); loadMonitors(); const pg = location.hash.match(/page=(\w+)/); if (pg) showPage(pg[1]); const cs = location.hash.match(/case=(\d+)/); if (cs) openCase(+cs[1]); const m = location.hash.match(/scan=(\d+)/); if (m) { openScan(+m[1]); const v = location.hash.match(/view=(\w+)/); if (v) setTimeout(() => switchView(v[1]), 1500); } });
-
-// Auto-poll bridge for analysis updates
-setInterval(async function checkForAnalysis() {
-  try {
-    const resp = await fetch(`http://${window.location.hostname}:7778/check`);
-    if (resp.status === 200) {
-      const data = await resp.json();
-      if (data.analysis) {
-        const el = $("#ai-analysis-results");
-        if (el) {
-          el.innerHTML = `<div class="analysis-results" style="white-space: pre-wrap; word-break: break-word;">${esc(data.analysis)}</div>`;
-          console.log("✅ Analysis loaded! Click 🧠 AI Analysis tab to view.");
-          // Just load data - don't force tab switch
-          // User can click the tab themselves
-        }
-      }
-    }
-  } catch (e) {
-    // Bridge not responding - normal
-  }
-}, 2000); // Check every 2 seconds
-
-
 
 // ===== MALTEGO GRAPH INTEGRATION =====
 

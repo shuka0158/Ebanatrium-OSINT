@@ -11,7 +11,7 @@ from contextlib import contextmanager
 
 from flask import Blueprint, jsonify, request, send_file
 
-from . import db, docmeta, imgextra, imgmeta, infra, linkscan, netutil, pivot, timeline
+from . import ai, db, docmeta, imgextra, imgmeta, infra, linkscan, netutil, pivot, timeline
 
 bp = Blueprint("lab", __name__)
 BIG_UPLOAD = 150 * 1024 * 1024
@@ -22,6 +22,8 @@ def api(fn):
     def wrapper(*a, **k):
         try:
             return fn(*a, **k)
+        except ai.AIError as e:
+            return jsonify(error=str(e)), e.status
         except netutil.Blocked as e:
             return jsonify(error=str(e)), 400
         except (ValueError, KeyError) as e:
@@ -239,3 +241,28 @@ def search():
     except Exception:
         out["images"] = []
     return jsonify(out)
+
+
+# ---- AI analysis of findings (explicit click only; sends the findings to Anthropic via the local Claude login)
+@bp.post("/api/scans/<int:sid>/ai")
+@api
+def scan_ai(sid):
+    return jsonify(ai.analyze_scan(sid, str(_json().get("focus") or "")[:500]))
+
+
+@bp.get("/api/scans/<int:sid>/ai")
+@api
+def scan_ai_latest(sid):
+    return jsonify(report=ai.latest(scan_id=sid), available=bool(ai.claude_bin()))
+
+
+@bp.post("/api/cases/<int:cid>/ai")
+@api
+def case_ai(cid):
+    return jsonify(ai.analyze_case(cid, str(_json().get("focus") or "")[:500]))
+
+
+@bp.get("/api/cases/<int:cid>/ai")
+@api
+def case_ai_latest(cid):
+    return jsonify(report=ai.latest(case_id=cid), available=bool(ai.claude_bin()))

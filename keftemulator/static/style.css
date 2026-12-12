@@ -573,3 +573,15 @@ input[type=range]{padding:0;accent-color:var(--accent);height:38px;border:0;back
 .fields input{padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text)}
 .srch-n{padding:3px 0;border-bottom:1px solid var(--line)}.srch-n:last-child{border:0}mark{background:#ffd166;color:#000;border-radius:2px;padding:0 1px}
 #searchOut,#imStripOut{margin-top:12px}
+
+/* AI analysis tab */
+.analysis-content { padding-right: 20px; }
+.ai-hint { color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+.ai-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.ai-controls input { flex: 1 1 18rem; min-width: 0; padding: 9px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; }
+.ai-controls button { padding: 9px 16px; background: var(--accent); color: #000; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+.ai-controls button:disabled { opacity: .5; cursor: not-allowed; }
+.ai-meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.ai-text { white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+.ai-err { color: var(--err); margin: 0; }
+

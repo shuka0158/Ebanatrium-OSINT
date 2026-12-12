@@ -146,12 +146,13 @@
               <p class="analysis-subtitle">Comprehensive intelligence synthesis of all findings</p>
             </div>
             <div class="analysis-content">
-              <div id="ai-analysis-results" class="analysis-results"></div>
-              <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #444;">
-                <p style="color: #999; font-size: 12px;">📝 Paste analysis from Claude here:</p>
-                <textarea id="ai-analysis-input" placeholder="Paste Claude's analysis response here and press Submit..." style="width: 100%; height: 200px; padding: 10px; background: #2d2d2d; color: #ddd; border: 1px solid #444; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;"></textarea>
-                <button onclick="submitAnalysis()" style="margin-top: 10px; padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%;">✅ Submit Analysis</button>
+              <p class="ai-hint">Claude reads this scan's findings and writes an assessment: what they point to, how reliable each link is, and what to search next. Nothing is sent anywhere until you press a button.</p>
+              <div class="ai-controls">
+                <input id="aiFocus" type="text" maxlength="500" aria-label="Optional question for Claude" placeholder="Optional question, e.g. is the Gmail account the same person as the Instagram profile?">
+                <button id="aiRun" type="button" onclick="runAI('scan')">Analyze this scan</button>
+                <button id="aiCaseBtn" type="button" onclick="runAI('case')" hidden>Analyze whole case</button>
               </div>
+              <div id="ai-analysis-results" class="analysis-results" aria-live="polite"></div>
             </div>
           </div>
         </div>

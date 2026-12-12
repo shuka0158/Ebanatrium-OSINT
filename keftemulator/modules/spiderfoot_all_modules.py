@@ -19,7 +19,8 @@ class SpiderFootAllModules:
 
     def _load_module_list(self):
         """Load all available SpiderFoot modules"""
-        modules_dir = "/media/mount/Keftemulator/tools/spiderfoot/modules"
+        modules_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                   "tools", "spiderfoot", "modules")
         modules = {}
 
         if os.path.exists(modules_dir):

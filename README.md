@@ -31,6 +31,10 @@ Hey guys, I really wanna make this OSINT powerful and max it out, so if anyone h
 
 Extra system packages: `tesseract-ocr` (+ `tesseract-ocr-eng/rus/kat`) for OCR, `chromium` for profile screenshots and PDF export, `poppler-utils` for PDF text.
 
+## AI analysis
+
+The **AI Analysis** tab of a scan (and *Analyze whole case* for scans in a case) sends the gathered findings to Claude and returns an assessment: attribution with confidence, reliability warnings (username-only matches, look-alike names), connections and next searches. It runs the local `claude` command (Claude Code login, no API key), so install Claude Code and log in once. Nothing is sent until you click and confirm. The model gets no tools, no MCP servers and none of your personal Claude settings, and the findings are treated as untrusted text. Reports are saved per scan/case. Override the binary with `EBANATRIUM_CLAUDE_BIN`.
+
 ## Screenshots
 
 ![Ebanatrium Interface 1](screenshots/screenshot1.png)

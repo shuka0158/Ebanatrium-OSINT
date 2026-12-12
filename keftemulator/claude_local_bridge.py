@@ -9,7 +9,8 @@ import json
 import os
 from datetime import datetime
 
-ANALYSIS_FILE = "/media/mount/Keftemulator/data/ai_analysis/pending.json"
+ANALYSIS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             "data", "ai_analysis", "pending.json")
 
 class DirectClaudeHandler(BaseHTTPRequestHandler):
     """Direct bridge - auto-submit to Eba[Na]trium"""
